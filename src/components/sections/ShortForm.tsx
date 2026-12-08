@@ -43,9 +43,20 @@ const REELS: ReelItem[] = [
     startOffset: 1.5,
   },
   {
-    id: "clients-supriya",
+    id: "clients-studio-finance",
     category: "Clients",
     code: "03",
+    title: "Studio Authority & Kinetic Finance Reel",
+    hook: "Studio-lit talking-head authority blended with bold financial motion graphics and retention-driven pacing.",
+    duration: "1:10",
+    videoSrc: "https://res.cloudinary.com/akjttfwt/video/upload/v1796715871/1119_1_mrond7.mp4",
+    poster: "https://res.cloudinary.com/akjttfwt/video/upload/so_1.5,w_800,q_auto,f_auto/v1796715871/1119_1_mrond7.jpg",
+    startOffset: 1.5,
+  },
+  {
+    id: "clients-supriya",
+    category: "Clients",
+    code: "04",
     title: "SB Wealthcare — Financial Advisory Reel",
     hook: "Direct-to-camera authority edit with growth-graph backdrop and punchy regional captions built for lead trust.",
     duration: "0:49",
@@ -56,7 +67,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-kairi-1",
     category: "Clients",
-    code: "04",
+    code: "05",
     title: "Kairi Home Stay — Nature Retreat Reveal",
     hook: "Atmospheric forest walk-up and sunlit laterite cottage framing graded to evoke instant getaway desire.",
     duration: "0:21",
@@ -67,7 +78,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-crust",
     category: "Clients",
-    code: "05",
+    code: "06",
     title: "Crust & Co. — Cafe & Lounge Showcase",
     hook: "Seamless doorway reveal and rhythmic lifestyle pacing crafted to spotlight brand ambiance and hospitality.",
     duration: "0:59",
@@ -78,7 +89,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-bnb",
     category: "Clients",
-    code: "06",
+    code: "07",
     title: "Brick & Beam Realty — Thane Property Reel",
     hook: "Aerial twilight drone opener paired with bold location titles and crisp Marathi-English property hooks.",
     duration: "0:41",
@@ -89,7 +100,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-ginas",
     category: "Clients",
-    code: "07",
+    code: "08",
     title: "Gina's Cakes — Festive Hamper Campaign",
     hook: "Warm founder-led product showcase with crisp bakery color grading and regional captions driving local orders.",
     duration: "0:59",
@@ -100,7 +111,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-kairi-2",
     category: "Clients",
-    code: "08",
+    code: "09",
     title: "Kairi Home Stay — Konkan Therapy Tour",
     hook: "Bespoke bilingual title design and warm interior pacing highlighting authentic Konkan heritage stays.",
     duration: "0:37",
@@ -111,7 +122,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-1",
     category: "Clients",
-    code: "09",
+    code: "10",
     title: "Iman Gadzhi Style Documentary Trailer",
     hook: "Retention-first pacing, bespoke film textures, and cinematic kinetic graphics driving elite conversions.",
     duration: "0:38",
@@ -121,7 +132,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-3",
     category: "Clients",
-    code: "10",
+    code: "11",
     title: "On-Set Production & BTS Reel",
     hook: "Dynamic insider perspective contrasting live production sets with polished commercial post-finishing.",
     duration: "0:42",
@@ -132,7 +143,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-4",
     category: "Clients",
-    code: "11",
+    code: "12",
     title: "Signature Brand Commercial Intro",
     hook: "Impactful identity reveal engineered with punchy glitch sound design and high-contrast typography.",
     duration: "0:20",
@@ -142,7 +153,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-5",
     category: "Clients",
-    code: "12",
+    code: "13",
     title: "Festive Campaign & Cultural Storytelling",
     hook: "Emotion-driven brand film blending cultural nostalgia, warm palette grading, and e-commerce conversion hooks.",
     duration: "0:48",
@@ -152,7 +163,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-6",
     category: "Clients",
-    code: "13",
+    code: "14",
     title: "Sid RW High-Velocity Authority Reel",
     hook: "High-octane jump cuts, speed-ramped transitions, and kinetic sound design engineered for viral reach.",
     duration: "0:34",
@@ -162,7 +173,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-7",
     category: "Clients",
-    code: "14",
+    code: "15",
     title: "Varceli Luxury Fashion & Apparel",
     hook: "Sophisticated editorial grading, seamless product transitions, and modern luxury brand aesthetics.",
     duration: "0:30",
@@ -173,7 +184,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-8",
     category: "Clients",
-    code: "15",
+    code: "16",
     title: "CMAI National Trade Fair Campaign",
     hook: "Large-scale industry event recap featuring dynamic lower-thirds, broadcast motion graphics, and strong CTAs.",
     duration: "0:35",
