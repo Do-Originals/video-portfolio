@@ -15,6 +15,7 @@ interface MagneticButtonProps {
   target?: string;
   rel?: string;
   ariaLabel?: string;
+  fullWidth?: boolean;
 }
 
 export default function MagneticButton({
@@ -28,6 +29,7 @@ export default function MagneticButton({
   target,
   rel,
   ariaLabel,
+  fullWidth = false,
 }: MagneticButtonProps) {
   const ref = useRef<HTMLDivElement>(null);
   const shouldReduceMotion = useReducedMotion();
@@ -41,6 +43,7 @@ export default function MagneticButton({
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (shouldReduceMotion || !ref.current) return;
+    if (typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches) return;
 
     const { clientX, clientY } = e;
     const { left, top, width, height } = ref.current.getBoundingClientRect();
@@ -78,7 +81,7 @@ export default function MagneticButton({
       style={motionStyle}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="inline-block transition-transform duration-100 ease-out will-change-transform"
+      className={`${fullWidth ? "block w-full" : "inline-block"} transition-transform duration-100 ease-out will-change-transform`}
     >
       {href ? (
         <Link

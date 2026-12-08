@@ -1,13 +1,16 @@
 "use client";
 
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useCallback } from "react";
 import RevealWrapper from "@/components/ui/RevealWrapper";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import MuxVideo from "@mux/mux-video-react";
 import { FaPlay, FaPause, FaVolumeHigh, FaVolumeXmark } from "react-icons/fa6";
 
+type LongFormCategory = "Commercial" | "Podcast";
+
 interface LongFormProject {
   id: string;
-  category: "Podcast" | "Commercial";
+  category: LongFormCategory;
   categoryLabel: string;
   tag: string;
   title: string;
@@ -130,7 +133,27 @@ const PROJECTS: LongFormProject[] = [
   },
 ];
 
-const CATEGORIES = ["Podcast", "Commercial"] as const;
+const CATEGORIES: readonly LongFormCategory[] = ["Commercial", "Podcast"];
+
+const CATEGORY_META: Record<
+  LongFormCategory,
+  { index: string; label: string; description: string; count: number }
+> = {
+  Commercial: {
+    index: "01",
+    label: "Commercial",
+    description:
+      "Brand commercials, product showcases, and high-converting launch films graded to broadcast cinema standards.",
+    count: PROJECTS.filter((p) => p.category === "Commercial").length,
+  },
+  Podcast: {
+    index: "02",
+    label: "Podcast",
+    description:
+      "Multi-angle studio conversations, executive dialogues, and broadcast-mastered episodic productions.",
+    count: PROJECTS.filter((p) => p.category === "Podcast").length,
+  },
+};
 
 function parseDuration(str: string): number {
   const match = str.match(/(\d+):(\d+)/);
@@ -149,21 +172,64 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
 }
 
-function LongFormCard({ project }: { project: LongFormProject }) {
+interface LongFormCardProps {
+  project: LongFormProject;
+  isActiveProject: boolean;
+  isUnmuted: boolean;
+  onActivateProject: (id: string | null) => void;
+  onToggleMute: (id: string) => void;
+}
+
+function LongFormCard({
+  project,
+  isActiveProject,
+  isUnmuted,
+  onActivateProject,
+  onToggleMute,
+}: LongFormCardProps) {
+  const cardRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isScrubbing, setIsScrubbing] = useState(false);
 
   useEffect(() => {
     if (videoRef.current) {
-      videoRef.current.muted = true;
-      videoRef.current.defaultMuted = true;
+      videoRef.current.muted = !isUnmuted;
+      videoRef.current.defaultMuted = !isUnmuted;
     }
-  }, [project.videoSrc]);
+  }, [isUnmuted, project.videoSrc]);
+
+  useEffect(() => {
+    if (!isActiveProject && videoRef.current && !videoRef.current.paused) {
+      videoRef.current.pause();
+    }
+  }, [isActiveProject]);
+
+  // Pause active video cleanly if scrolled completely off-screen
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry && entry.intersectionRatio < 0.1) {
+          if (videoRef.current && !videoRef.current.paused) {
+            videoRef.current.pause();
+          }
+          if (isActiveProject) {
+            onActivateProject(null);
+          }
+        }
+      },
+      { threshold: [0.05] }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isActiveProject, onActivateProject]);
 
   const effectiveDuration =
     duration > 0 && Number.isFinite(duration)
@@ -195,7 +261,7 @@ function LongFormCard({ project }: { project: LongFormProject }) {
     if (!timelineRef.current || !videoRef.current) return;
     const rect = timelineRef.current.getBoundingClientRect();
     const clickX = Math.max(0, Math.min(clientX - rect.left, rect.width));
-    const percentage = clickX / rect.width;
+    const percentage = rect.width > 0 ? clickX / rect.width : 0;
     const targetDur =
       duration > 0 && Number.isFinite(duration)
         ? duration
@@ -207,322 +273,491 @@ function LongFormCard({ project }: { project: LongFormProject }) {
     }
   };
 
-  const handleTimelineClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    e.stopPropagation();
-    seekTo(e.clientX);
-  };
-
-  const handleTimelineMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleTimelinePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
     setIsScrubbing(true);
     seekTo(e.clientX);
 
-    const onMouseMove = (moveEvent: MouseEvent) => {
+    const onPointerMove = (moveEvent: PointerEvent) => {
       seekTo(moveEvent.clientX);
     };
 
-    const onMouseUp = () => {
+    const onPointerEnd = () => {
       setIsScrubbing(false);
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup", onMouseUp);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerEnd);
+      window.removeEventListener("pointercancel", onPointerEnd);
     };
 
-    window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerEnd);
+    window.addEventListener("pointercancel", onPointerEnd);
   };
 
   const handleMouseEnter = () => {
-    if (videoRef.current) {
-      const p = videoRef.current.play();
-      if (p !== undefined) {
-        p.catch(() => {});
-      }
+    const isTouch =
+      typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+    if (isTouch || !videoRef.current) return;
+
+    const p = videoRef.current.play();
+    if (p !== undefined) {
+      p.catch(() => {});
     }
   };
 
   const handleMouseLeave = () => {
-    if (videoRef.current && !isScrubbing) {
+    if (videoRef.current && !isScrubbing && !isActiveProject) {
       videoRef.current.pause();
     }
   };
 
   const togglePlay = () => {
-    if (videoRef.current) {
+    if (!videoRef.current) return;
+
+    if (videoRef.current.paused) {
+      onActivateProject(project.id);
+      const p = videoRef.current.play();
+      if (p !== undefined) {
+        p.catch(() => {});
+      }
+    } else if (!isActiveProject) {
+      onActivateProject(project.id);
+    } else {
+      videoRef.current.pause();
+      onActivateProject(null);
+    }
+  };
+
+  const handleMuteClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!videoRef.current) return;
+
+    if (!isUnmuted) {
+      onActivateProject(project.id);
       if (videoRef.current.paused) {
         const p = videoRef.current.play();
         if (p !== undefined) {
           p.catch(() => {});
         }
-      } else {
-        videoRef.current.pause();
       }
     }
+    onToggleMute(project.id);
   };
 
-  const toggleMute = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (videoRef.current) {
-      const nextMuted = !videoRef.current.muted;
-      videoRef.current.muted = nextMuted;
-      setIsMuted(nextMuted);
-    }
+  const mediaProps = {
+    ref: videoRef,
+    muted: !isUnmuted,
+    loop: true,
+    playsInline: true,
+    poster: project.poster,
+    preload: "metadata" as const,
+    onPlay: () => setIsPlaying(true),
+    onPause: () => setIsPlaying(false),
+    onTimeUpdate: handleTimeUpdate,
+    onLoadedMetadata: handleLoadedMetadata,
+    onDurationChange: handleLoadedMetadata,
+    onEnded: () => setIsPlaying(false),
+    className:
+      "h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]",
   };
 
   return (
-    <div
-      onClick={togglePlay}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      className="group relative aspect-video w-[320px] sm:w-[460px] md:w-[560px] lg:w-[620px] shrink-0 snap-start overflow-hidden rounded-[1.8rem] border-[3.5px] border-white/85 bg-ink p-0.5 shadow-[0_20px_50px_rgba(0,0,0,0.85),0_0_20px_rgba(255,255,255,0.08)] transition-all duration-500 ease-out hover:scale-[1.02] hover:border-white hover:shadow-[0_25px_65px_rgba(0,0,0,0.95),0_0_35px_rgba(214,17,108,0.3)] cursor-pointer select-none"
+    <article
+      ref={cardRef}
+      className="flex w-[min(85vw,340px)] sm:w-[460px] md:w-[560px] lg:w-[620px] shrink-0 snap-start flex-col gap-4"
     >
-      {/* Inner Video Clipping Area */}
-      <div className="relative h-full w-full overflow-hidden rounded-[1.55rem] bg-black">
-        {project.muxPlaybackId ? (
-          <MuxVideo
-            ref={videoRef}
-            playbackId={project.muxPlaybackId}
-            muted={isMuted}
-            loop
-            playsInline
-            poster={project.poster}
-            preload="auto"
-            onPlay={() => setIsPlaying(true)}
-            onPause={() => setIsPlaying(false)}
-            onTimeUpdate={handleTimeUpdate}
-            onLoadedMetadata={handleLoadedMetadata}
-            onDurationChange={handleLoadedMetadata}
-            onEnded={() => setIsPlaying(false)}
-            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+      {/* 16:9 Cinema Frame */}
+      <div
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        className={`group relative aspect-video w-full overflow-hidden rounded-[1.4rem] sm:rounded-[1.8rem] border-[3px] sm:border-[3.5px] bg-ink p-0.5 transition-all duration-500 ease-out select-none ${
+          isActiveProject
+            ? "border-accent shadow-[0_25px_65px_rgba(0,0,0,0.95),0_0_35px_rgba(214,17,108,0.38)] scale-[1.01]"
+            : "border-white/85 shadow-[0_20px_50px_rgba(0,0,0,0.85),0_0_20px_rgba(255,255,255,0.08)] hover:scale-[1.02] hover:border-white hover:shadow-[0_25px_65px_rgba(0,0,0,0.95),0_0_35px_rgba(214,17,108,0.3)]"
+        }`}
+      >
+        {/* Inner Video Clipping Area */}
+        <div className="relative h-full w-full overflow-hidden rounded-[1.2rem] sm:rounded-[1.55rem] bg-black">
+          {project.muxPlaybackId ? (
+            <MuxVideo playbackId={project.muxPlaybackId} {...mediaProps} />
+          ) : (
+            <video
+              src={project.videoSrc}
+              {...mediaProps}
+              onError={() => {
+                if (
+                  videoRef.current &&
+                  project.fallbackSrc &&
+                  videoRef.current.src !== project.fallbackSrc
+                ) {
+                  videoRef.current.src = project.fallbackSrc;
+                }
+              }}
+            />
+          )}
+
+          {/* Accessible Play/Pause Hit Area */}
+          <button
+            type="button"
+            onClick={togglePlay}
+            aria-label={`${isPlaying ? "Pause" : "Play"} ${project.title}`}
+            className="absolute inset-0 z-10 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
           />
-        ) : (
-          <video
-            ref={videoRef}
-            src={project.videoSrc}
-            muted={isMuted}
-            loop
-            playsInline
-            poster={project.poster}
-            preload="auto"
-            onPlay={() => setIsPlaying(true)}
-            onPause={() => setIsPlaying(false)}
-            onTimeUpdate={handleTimeUpdate}
-            onLoadedMetadata={handleLoadedMetadata}
-            onDurationChange={handleLoadedMetadata}
-            onEnded={() => setIsPlaying(false)}
-            onError={() => {
-              if (
-                videoRef.current &&
-                project.fallbackSrc &&
-                videoRef.current.src !== project.fallbackSrc
-              ) {
-                videoRef.current.src = project.fallbackSrc;
-              }
-            }}
-            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
-          />
-        )}
 
-        {/* Ambient Dark Gradient for Contrast */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/40 transition-opacity duration-300 group-hover:opacity-60" />
+          {/* Ambient Dark Gradient for Contrast */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/45 transition-opacity duration-300 group-hover:opacity-70" />
 
-        {/* Top Badges */}
-        <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none z-10">
-          <span className="eyebrow bg-black/60 backdrop-blur-md px-3 py-1 text-[11px] text-paper border border-white/20 rounded-full font-mono">
-            {project.categoryLabel.toUpperCase()}
-          </span>
-          <span className="eyebrow bg-black/60 backdrop-blur-md px-3 py-1 text-[11px] text-paper border border-white/20 font-mono rounded-full">
-            {project.duration}
-          </span>
-        </div>
-
-        {/* Minimal Centered Play Button (Fades out when playing) */}
-        {!isPlaying && (
-          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/30 backdrop-blur-[1px] transition-all duration-300">
-            <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full border border-white/40 bg-black/60 text-white backdrop-blur-md shadow-2xl transition-all duration-300 group-hover:scale-110 group-hover:border-accent group-hover:bg-black/80 group-hover:text-accent">
-              <FaPlay className="ml-1 text-lg sm:text-xl" />
-            </div>
+          {/* Top Badges */}
+          <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 sm:top-4 sm:left-4 sm:right-4 z-20 flex items-center justify-between gap-2">
+            <span className="eyebrow rounded-full border border-white/20 bg-black/60 px-2.5 py-0.5 sm:px-3 sm:py-1 font-mono text-[9px] sm:text-[11px] text-paper backdrop-blur-md truncate">
+              {project.categoryLabel.toUpperCase()}
+            </span>
+            <span className="eyebrow shrink-0 rounded-full border border-white/20 bg-black/60 px-2.5 py-0.5 sm:px-3 sm:py-1 font-mono text-[9px] sm:text-[11px] text-paper backdrop-blur-md">
+              {project.duration}
+            </span>
           </div>
-        )}
 
-        {/* Bottom Control Bar with Full Interactive Timeline */}
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="absolute inset-x-0 bottom-0 z-30 flex flex-col justify-end px-3.5 sm:px-4 pb-3 sm:pb-3.5 pt-8 bg-gradient-to-t from-black/95 via-black/65 to-transparent"
-        >
-          {/* Interactive Timeline Bar */}
+          {/* Minimal Centered Play Button (Fades out when playing) */}
+          {!isPlaying && (
+            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/30 backdrop-blur-[1px] transition-all duration-300">
+              <div className="flex h-12 w-12 sm:h-16 sm:w-16 items-center justify-center rounded-full border border-white/40 bg-black/60 text-white backdrop-blur-md shadow-2xl transition-all duration-300 group-hover:scale-110 group-hover:border-accent group-hover:bg-black/80 group-hover:text-accent">
+                <FaPlay className="ml-0.5 sm:ml-1 text-base sm:text-xl" />
+              </div>
+            </div>
+          )}
+
+          {/* Bottom Control Bar with Touch-Friendly Interactive Timeline */}
           <div
-            ref={timelineRef}
-            onClick={handleTimelineClick}
-            onMouseDown={handleTimelineMouseDown}
-            className="group/timeline relative h-4 w-full flex items-center cursor-pointer select-none py-1"
+            onClick={(e) => e.stopPropagation()}
+            className="absolute inset-x-0 bottom-0 z-30 flex flex-col justify-end px-3 sm:px-4 pb-2.5 sm:pb-3.5 pt-6 bg-gradient-to-t from-black/95 via-black/65 to-transparent"
           >
-            {/* Background Track */}
-            <div className="relative h-1.5 w-full rounded-full bg-white/25 overflow-hidden transition-all duration-200 group-hover/timeline:h-2">
-              {/* Progress Bar with Vivid Accent Gradient */}
+            {/* Interactive Timeline Bar (Pointer Events + Touch-None for mobile scrubbing) */}
+            <div
+              ref={timelineRef}
+              onPointerDown={handleTimelinePointerDown}
+              role="slider"
+              aria-label={`Seek ${project.title}`}
+              aria-valuemin={0}
+              aria-valuemax={Math.round(effectiveDuration)}
+              aria-valuenow={Math.round(currentTime)}
+              tabIndex={0}
+              className="group/timeline relative h-8 w-full flex items-center cursor-pointer select-none touch-none py-2"
+            >
+              {/* Background Track */}
+              <div className="relative h-1.5 w-full rounded-full bg-white/25 overflow-hidden transition-all duration-200 group-hover/timeline:h-2">
+                <div
+                  className="h-full bg-gradient-to-r from-accent via-[#ff2d7a] to-accent rounded-full transition-all duration-75"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+
+              {/* Scrubber Thumb (Always accessible on touch, hover-reveal on desktop) */}
               <div
-                className="h-full bg-gradient-to-r from-accent via-[#ff2d7a] to-accent rounded-full transition-all duration-75"
-                style={{ width: `${progress}%` }}
+                className="absolute top-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full bg-white shadow-[0_0_10px_rgba(214,17,108,0.9)] border-2 border-accent transition-transform duration-150 pointer-events-none scale-100 sm:scale-0 sm:group-hover/timeline:scale-100"
+                style={{
+                  left: `calc(${progress}% - 7px)`,
+                }}
               />
             </div>
 
-            {/* Glowing Scrubber Thumb */}
-            <div
-              className="absolute top-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full bg-white shadow-[0_0_10px_rgba(214,17,108,0.9)] border-2 border-accent transition-transform duration-150 pointer-events-none scale-0 group-hover/timeline:scale-100 group-hover:scale-100"
-              style={{
-                left: `calc(${progress}% - 7px)`,
-              }}
-            />
-          </div>
+            {/* Controls & Time Metadata Row */}
+            <div className="flex items-center justify-between text-xs text-white">
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    togglePlay();
+                  }}
+                  aria-label={isPlaying ? "Pause video" : "Play video"}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 hover:bg-accent text-white transition-all cursor-pointer hover:scale-105 active:scale-95"
+                >
+                  {isPlaying ? (
+                    <FaPause className="text-[10px]" />
+                  ) : (
+                    <FaPlay className="text-[10px] ml-0.5" />
+                  )}
+                </button>
 
-          {/* Controls & Time Metadata Row */}
-          <div className="mt-1 flex items-center justify-between text-xs text-white">
-            {/* Left: Play/Pause Mini Button + Timestamp */}
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  togglePlay();
-                }}
-                aria-label={isPlaying ? "Pause video" : "Play video"}
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 hover:bg-accent text-white transition-all cursor-pointer hover:scale-105 active:scale-95"
-              >
-                {isPlaying ? (
-                  <FaPause className="text-[10px]" />
-                ) : (
-                  <FaPlay className="text-[10px] ml-0.5" />
-                )}
-              </button>
-
-              <div className="flex items-center gap-1 font-mono text-[11px] text-paper-dim font-medium tracking-tight">
-                <span className="text-white font-semibold">{formatTime(currentTime)}</span>
-                <span className="text-white/40">/</span>
-                <span>{formatTime(effectiveDuration)}</span>
+                <div className="flex items-center gap-1 font-mono text-[11px] text-paper-dim font-medium tracking-tight">
+                  <span className="text-white font-semibold">{formatTime(currentTime)}</span>
+                  <span className="text-white/40">/</span>
+                  <span>{formatTime(effectiveDuration)}</span>
+                </div>
               </div>
-            </div>
 
-            {/* Right: Badge & Mute Toggle */}
-            <div className="flex items-center gap-2">
-              <span className="hidden sm:inline-block text-[10px] font-mono uppercase tracking-wider text-white/70 bg-white/10 px-2.5 py-0.5 rounded-full border border-white/10">
-                {isPlaying ? "Playing" : "Preview"}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="hidden sm:inline-block text-[10px] font-mono uppercase tracking-wider text-white/70 bg-white/10 px-2.5 py-0.5 rounded-full border border-white/10">
+                  {isPlaying ? "Playing" : "Preview"}
+                </span>
 
-              <button
-                type="button"
-                onClick={toggleMute}
-                aria-label={isMuted ? "Unmute audio" : "Mute audio"}
-                className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white backdrop-blur-md shadow-md transition-all duration-200 hover:scale-105 hover:bg-black/80 hover:border-white/50 active:scale-95 cursor-pointer"
-              >
-                {isMuted ? (
-                  <FaVolumeXmark className="text-[11px] text-white" />
-                ) : (
-                  <FaVolumeHigh className="text-[11px] text-accent animate-pulse" />
-                )}
-              </button>
+                <button
+                  type="button"
+                  onClick={handleMuteClick}
+                  aria-label={isUnmuted ? "Mute audio" : "Unmute audio"}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md shadow-md transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer ${
+                    isUnmuted
+                      ? "border-accent bg-accent/25 text-white"
+                      : "border-white/20 bg-black/60 text-white hover:bg-black/80 hover:border-white/50"
+                  }`}
+                >
+                  {isUnmuted ? (
+                    <FaVolumeHigh className="text-[11px] text-accent animate-pulse" />
+                  ) : (
+                    <FaVolumeXmark className="text-[11px] text-white" />
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+
+      {/* Editorial Metadata Below Frame */}
+      <div className="space-y-1.5 px-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent truncate">
+            {project.tag}
+          </span>
+          <span className="font-mono text-[10px] uppercase tracking-wider text-paper-dim/70 shrink-0">
+            {project.deliverables.split("•")[0].trim()}
+          </span>
+        </div>
+
+        <h3 className="font-display text-lg sm:text-xl font-medium leading-snug text-paper line-clamp-1">
+          {project.title}
+        </h3>
+
+        <p className="text-xs sm:text-sm leading-relaxed text-paper-dim/85 font-light line-clamp-2">
+          {project.description}
+        </p>
+      </div>
+    </article>
   );
 }
 
 export default function LongForm() {
-  const [activeCategory, setActiveCategory] = useState<string>("Podcast");
-  const railRef = useRef<HTMLDivElement>(null);
+  const shouldReduceMotion = useReducedMotion();
+  const [activeCategory, setActiveCategory] = useState<LongFormCategory>("Commercial");
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [unmutedProjectId, setUnmutedProjectId] = useState<string | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
 
+  const railRef = useRef<HTMLDivElement | null>(null);
+  const observerRef = useRef<ResizeObserver | null>(null);
   const filteredProjects = PROJECTS.filter((p) => p.category === activeCategory);
+  const activeMeta = CATEGORY_META[activeCategory];
 
-  const scrollRail = (direction: "left" | "right") => {
-    if (railRef.current) {
-      const scrollAmount = 600;
-      railRef.current.scrollBy({
-        left: direction === "left" ? -scrollAmount : scrollAmount,
-        behavior: "smooth",
-      });
+  const updateScrollBounds = useCallback(() => {
+    const el = railRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 8);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  }, []);
+
+  const setRailRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      observerRef.current?.disconnect();
+      observerRef.current = null;
+      railRef.current = node;
+
+      if (node) {
+        const observer = new ResizeObserver(() => {
+          updateScrollBounds();
+        });
+        observer.observe(node);
+        observerRef.current = observer;
+      }
+    },
+    [updateScrollBounds]
+  );
+
+  useEffect(() => {
+    return () => {
+      observerRef.current?.disconnect();
+    };
+  }, []);
+
+  const handleCategoryChange = (nextCategory: LongFormCategory) => {
+    if (nextCategory === activeCategory) return;
+    setActiveCategory(nextCategory);
+    setActiveProjectId(null);
+    setUnmutedProjectId(null);
+    setCanScrollLeft(false);
+    setCanScrollRight(false);
+  };
+
+  const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      const nextIdx =
+        e.key === "ArrowRight"
+          ? (idx + 1) % CATEGORIES.length
+          : (idx - 1 + CATEGORIES.length) % CATEGORIES.length;
+      handleCategoryChange(CATEGORIES[nextIdx]);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      handleCategoryChange(CATEGORIES[0]);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      handleCategoryChange(CATEGORIES[CATEGORIES.length - 1]);
     }
   };
+
+  const handleActivateProject = useCallback((id: string | null) => {
+    setActiveProjectId(id);
+    if (id === null) {
+      setUnmutedProjectId(null);
+    }
+  }, []);
+
+  const handleToggleMute = (id: string) => {
+    setUnmutedProjectId((prev) => (prev === id ? null : id));
+  };
+
+  const scrollRail = (direction: "left" | "right") => {
+    const el = railRef.current;
+    if (!el) return;
+    const step = Math.min(600, el.clientWidth * 0.8);
+    el.scrollBy({
+      left: direction === "left" ? -step : step,
+      behavior: "smooth",
+    });
+  };
+
+  const hasOverflow = canScrollLeft || canScrollRight;
 
   return (
     <section
       id="work"
-      className="relative w-full border-b border-line py-28 md:py-36 bg-ink overflow-hidden"
+      className="relative w-full scroll-mt-24 border-b border-line py-24 md:py-32 bg-ink overflow-hidden"
     >
-      <RevealWrapper>
-        {/* Header Row: 12-Column Grid */}
-        <div className="portfolio-grid-container mb-12">
-          <div className="grid grid-cols-12 gap-6 items-end">
-            {/* Left-Aligned Headline */}
-            <div className="col-span-12 lg:col-span-7 space-y-4">
-              <div className="flex items-center gap-3">
-                <span className="eyebrow text-accent font-mono">LONG FORM & COMMERCIALS</span>
-                <span className="h-px w-8 bg-accent/40" />
-              </div>
-              <h2 className="headline-display text-paper">
-                Videos that tell your{" "}
-                <span className="italic font-light text-paper">business story.</span>
-              </h2>
+      {/* Header Row: 12-Column Grid */}
+      <RevealWrapper className="portfolio-grid-container mb-12">
+        <div className="grid grid-cols-12 gap-6 items-end">
+          <div className="col-span-12 lg:col-span-7 space-y-4">
+            <div className="flex items-center gap-3">
+              <span className="eyebrow text-accent font-mono">LONG FORM &amp; COMMERCIALS</span>
+              <span className="h-px w-8 bg-accent/40" />
             </div>
-
-            {/* Right-Aligned Supporting Copy */}
-            <div className="col-span-12 lg:col-span-5 lg:text-right space-y-4">
-              <p className="max-w-md lg:ml-auto text-sm sm:text-base text-paper-dim leading-relaxed">
-                Podcasts, commercials, and customer showcases that clearly explain what you do, answer buyer questions, and build lasting trust.
-              </p>
-            </div>
+            <h2 className="headline-display text-paper">
+              Videos that tell your{" "}
+              <span className="italic font-light text-paper">business story.</span>
+            </h2>
           </div>
 
-          {/* Category Tabs & Navigation Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-10 border-t border-line mt-10">
-            {/* Category Filter Pills */}
-            <div className="flex flex-wrap items-center gap-2">
-              {CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setActiveCategory(cat)}
-                  className={`eyebrow px-3.5 py-1.5 rounded-full border text-xs transition-all duration-200 cursor-pointer ${
-                    activeCategory === cat
-                      ? "border-accent bg-accent/15 text-paper"
-                      : "border-line bg-paper/[0.02] text-paper-dim hover:border-paper/40 hover:text-paper"
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            {/* Navigation Arrows */}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => scrollRail("left")}
-                aria-label="Scroll left"
-                className="flex h-9 w-9 items-center justify-center border border-line text-paper-dim transition-colors hover:border-accent hover:text-accent cursor-pointer"
-              >
-                ←
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollRail("right")}
-                aria-label="Scroll right"
-                className="flex h-9 w-9 items-center justify-center border border-line text-paper-dim transition-colors hover:border-accent hover:text-accent cursor-pointer"
-              >
-                →
-              </button>
-            </div>
+          <div className="col-span-12 lg:col-span-5 lg:text-right space-y-4">
+            <p className="max-w-md lg:ml-auto text-sm sm:text-base text-paper-dim leading-relaxed">
+              Commercials, podcasts, and customer showcases that clearly explain what you do, answer buyer questions, and build lasting trust.
+            </p>
           </div>
         </div>
 
-        {/* Horizontal-Scroll Slider Rail: 16:9 Landscape Video Preview Tiles */}
-        <div
-          ref={railRef}
-          className="flex gap-8 overflow-x-auto px-[clamp(1.5rem,5vw,6rem)] pb-8 pt-2 scroll-smooth [scroll-snap-type:x_mandatory] [scrollbar-width:thin] [scrollbar-color:rgba(237,234,227,0.2)_transparent]"
-        >
-          {filteredProjects.map((project) => (
-            <LongFormCard key={project.id} project={project} />
-          ))}
+        {/* 2-Category Tab Bar (Commercial first, Podcast second) & Navigation Bar */}
+        <div className="flex flex-col gap-5 pt-10 border-t border-line mt-10">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div
+              role="tablist"
+              aria-label="Long-form work categories"
+              className="flex flex-wrap items-center gap-2.5"
+            >
+              {CATEGORIES.map((cat, idx) => {
+                const meta = CATEGORY_META[cat];
+                const isSelected = activeCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    id={`longform-tab-${cat.toLowerCase()}`}
+                    aria-selected={isSelected}
+                    aria-controls={`longform-panel-${cat.toLowerCase()}`}
+                    onClick={() => handleCategoryChange(cat)}
+                    onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                    className={`relative eyebrow px-4 py-2 rounded-full border text-xs sm:text-sm font-medium transition-colors duration-200 cursor-pointer flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      isSelected
+                        ? "border-accent text-paper"
+                        : "border-line bg-paper/[0.02] text-paper-dim hover:border-paper/40 hover:text-paper"
+                    }`}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId={shouldReduceMotion ? undefined : "longform-tab-pill"}
+                        transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                        className="absolute inset-0 rounded-full bg-accent/20 shadow-[0_0_20px_rgba(214,17,108,0.28)] -z-10"
+                      />
+                    )}
+                    <span className="font-mono text-[10px] text-accent">{meta.index}</span>
+                    <span>{meta.label}</span>
+                    <span className="font-mono text-[10px] text-paper-dim/80">
+                      ({String(meta.count).padStart(2, "0")})
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {hasOverflow && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollRail("left")}
+                  disabled={!canScrollLeft}
+                  aria-label={`Scroll ${activeCategory} videos left`}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-paper/[0.02] text-paper-dim transition-colors hover:border-accent hover:text-accent disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollRail("right")}
+                  disabled={!canScrollRight}
+                  aria-label={`Scroll ${activeCategory} videos right`}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-paper/[0.02] text-paper-dim transition-colors hover:border-accent hover:text-accent disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                >
+                  →
+                </button>
+              </div>
+            )}
+          </div>
+
+          <p className="text-xs sm:text-sm text-paper-dim/85 font-light max-w-2xl">
+            {activeMeta.description}
+          </p>
         </div>
       </RevealWrapper>
+
+      {/* Horizontal-Scroll Slider Rail */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activeCategory}
+          role="tabpanel"
+          id={`longform-panel-${activeCategory.toLowerCase()}`}
+          aria-labelledby={`longform-tab-${activeCategory.toLowerCase()}`}
+          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: -8 }}
+          transition={{ duration: 0.3, ease: [0.65, 0, 0.35, 1] }}
+        >
+          <div
+            ref={setRailRef}
+            onScroll={updateScrollBounds}
+            className="flex gap-6 lg:gap-8 overflow-x-auto px-[clamp(1.5rem,5vw,6rem)] pb-8 pt-2 scroll-smooth [scroll-snap-type:x_mandatory] [scrollbar-width:thin] [scrollbar-color:rgba(237,234,227,0.2)_transparent]"
+          >
+            {filteredProjects.map((project) => (
+              <LongFormCard
+                key={project.id}
+                project={project}
+                isActiveProject={activeProjectId === project.id}
+                isUnmuted={unmutedProjectId === project.id}
+                onActivateProject={handleActivateProject}
+                onToggleMute={handleToggleMute}
+              />
+            ))}
+          </div>
+        </motion.div>
+      </AnimatePresence>
     </section>
   );
 }

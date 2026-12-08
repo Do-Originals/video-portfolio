@@ -17,6 +17,8 @@
 /* Global film-grain overlay & selection */
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
+  overflow-x: clip;
 }
 
 ::selection {
@@ -39,8 +41,6 @@ body::before {
   content: "";
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
   pointer-events: none;
   z-index: 9999;
   opacity: 0.035;
@@ -51,9 +51,9 @@ body::before {
 /* Custom typography scale & eyebrow helpers */
 .headline-display {
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 6vw, 6rem);
+  font-size: clamp(2.05rem, 5.8vw, 6rem);
   letter-spacing: -0.02em;
-  line-height: 1.05;
+  line-height: 1.06;
 }
 
 .eyebrow {
@@ -92,6 +92,12 @@ body::before {
 
 .animate-marquee:hover {
   animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
 }
 
 .mask-marquee {

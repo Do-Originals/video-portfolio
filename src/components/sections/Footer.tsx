@@ -24,7 +24,7 @@ export default function Footer() {
   };
 
   return (
-    <footer id="contact" className="relative w-full border-t border-line bg-ink pt-28 pb-16 md:pt-36 md:pb-20 overflow-hidden">
+    <footer id="contact" className="relative w-full scroll-mt-24 border-t border-line bg-ink pt-24 pb-16 md:pt-32 md:pb-20 overflow-hidden">
       {/* Ambient background glow */}
       <div className="pointer-events-none absolute -top-48 right-0 h-96 w-96 rounded-full bg-accent/10 blur-[130px]" />
       <div className="pointer-events-none absolute bottom-10 left-10 h-72 w-72 rounded-full bg-accent/5 blur-[100px]" />
@@ -93,11 +93,11 @@ export default function Footer() {
           </div>
 
           {/* Secondary Direct Channels Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 pt-10 border-t border-line/60">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-10 border-t border-line/60">
             {/* Direct Email */}
             <div className="space-y-3">
               <span className="eyebrow text-paper-dim text-[11px]">Direct Email</span>
-              <p className="font-display text-xl text-paper font-light break-all sm:break-normal">{email}</p>
+              <p className="font-display text-lg md:text-base xl:text-xl text-paper font-light break-all sm:break-normal">{email}</p>
               <div className="pt-1">
                 <MagneticButton
                   href={`mailto:${email}`}
@@ -115,7 +115,7 @@ export default function Footer() {
             {/* Studio Location */}
             <div className="space-y-3">
               <span className="eyebrow text-paper-dim text-[11px]">Studio Location</span>
-              <p className="font-display text-xl text-paper font-light">Dombivli, Mumbai</p>
+              <p className="font-display text-lg md:text-base xl:text-xl text-paper font-light">Dombivli, Mumbai</p>
               <p className="text-xs text-paper-dim font-mono uppercase tracking-wider">
                 IST (UTC+5:30) • Operating Worldwide
               </p>
@@ -124,7 +124,7 @@ export default function Footer() {
             {/* Turnaround & Inquiries */}
             <div className="space-y-3">
               <span className="eyebrow text-paper-dim text-[11px]">Response Time</span>
-              <p className="font-display text-xl text-paper font-light">&lt; 24 Hour Replies</p>
+              <p className="font-display text-lg md:text-base xl:text-xl text-paper font-light">&lt; 24 Hour Replies</p>
               <p className="text-xs text-paper-dim font-mono uppercase tracking-wider">
                 Direct Line to Lead Editor &amp; Colorist
               </p>
@@ -166,7 +166,7 @@ export default function Footer() {
                 href="https://instagram.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-center gap-2.5 font-body text-xs sm:text-sm uppercase tracking-[0.16em] text-paper-dim transition-colors duration-200 hover:text-paper relative py-1 after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-accent after:transition-all after:duration-300 hover:after:w-full"
+                className="group flex items-center gap-2.5 font-body text-xs sm:text-sm uppercase tracking-[0.16em] text-paper-dim transition-colors duration-200 hover:text-paper relative py-2 after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-accent after:transition-all after:duration-300 hover:after:w-full"
                 aria-label="Follow DO Originals on Instagram"
               >
                 <FaInstagram className="text-base text-paper-dim transition-all duration-300 group-hover:text-accent group-hover:scale-115" />
@@ -177,7 +177,7 @@ export default function Footer() {
                 href="https://youtube.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-center gap-2.5 font-body text-xs sm:text-sm uppercase tracking-[0.16em] text-paper-dim transition-colors duration-200 hover:text-paper relative py-1 after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-accent after:transition-all after:duration-300 hover:after:w-full"
+                className="group flex items-center gap-2.5 font-body text-xs sm:text-sm uppercase tracking-[0.16em] text-paper-dim transition-colors duration-200 hover:text-paper relative py-2 after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-accent after:transition-all after:duration-300 hover:after:w-full"
                 aria-label="Subscribe to DO Originals on YouTube"
               >
                 <FaYoutube className="text-base text-paper-dim transition-all duration-300 group-hover:text-accent group-hover:scale-115" />

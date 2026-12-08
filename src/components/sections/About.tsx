@@ -35,10 +35,9 @@ const TEAM_MEMBERS: TeamMember[] = [
     image: "/team/ravi.jpg",
   },
   {
-    name: "Hitesh Mhatre",
-    role: "Sound & Color Architect",
-    specialty: "Tactile Foley • ACES Color Science",
-    image: "/team/hitesh.jpg",
+    name: "Tejas Salvi",
+    image: "/team/tejas.jpg",
+    objectPosition: "object-[60%_top]",
   },
 ];
 
@@ -46,7 +45,7 @@ export default function About() {
   return (
     <section
       id="about"
-      className="relative w-full border-b border-line py-20 md:py-28 bg-ink overflow-hidden"
+      className="relative w-full scroll-mt-24 border-b border-line py-20 md:py-28 bg-ink overflow-hidden"
     >
       {/* Subtle ambient background glow */}
       <div className="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 h-72 w-full max-w-4xl rounded-full bg-accent/5 blur-[120px]" />
@@ -92,13 +91,13 @@ export default function About() {
           </div>
         </RevealWrapper>
 
-        {/* 4 Square Team Cards Grid */}
+        {/* 4 Portrait Team Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
           {TEAM_MEMBERS.map((member, idx) => (
             <RevealWrapper
               key={member.name}
               delay={idx * 0.08}
-              className="group relative flex flex-col items-center rounded-3xl border border-line bg-paper/[0.02] p-5 sm:p-6 shadow-[0_20px_50px_rgba(0,0,0,0.4)] transition-all duration-500 hover:border-accent/40 hover:bg-paper/[0.04] hover:-translate-y-2 hover:shadow-[0_30px_60px_rgba(214,17,108,0.15)] text-center"
+              className="group relative flex flex-col items-center rounded-3xl border border-line bg-paper/[0.02] p-4 sm:p-5 xl:p-6 shadow-[0_20px_50px_rgba(0,0,0,0.4)] transition-all duration-500 hover:border-accent/40 hover:bg-paper/[0.04] hover:-translate-y-2 hover:shadow-[0_30px_60px_rgba(214,17,108,0.15)] text-center"
             >
               {/* Exact 3:4 Instagram Portrait Ratio Frame (960x1280) */}
               <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-line/70 bg-paper/[0.04] shadow-[0_15px_35px_rgba(0,0,0,0.3)]">
@@ -113,8 +112,8 @@ export default function About() {
               </div>
 
               {/* Name - exact gradient typography from masterclass.dooriginals.com */}
-              <div className="pt-4 pb-1">
-                <h3 className="font-display text-xl sm:text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-accent via-pink-400 to-accent transition-all duration-300">
+              <div className="pt-4 pb-1 w-full">
+                <h3 className="font-display text-lg sm:text-xl lg:text-[17px] xl:text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-accent via-pink-400 to-accent transition-all duration-300">
                   {member.name}
                 </h3>
               </div>

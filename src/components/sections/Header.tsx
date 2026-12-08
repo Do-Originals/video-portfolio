@@ -34,15 +34,35 @@ export default function Header() {
     ["blur(0px)", "blur(16px)"]
   );
 
-  // Lock body scroll when mobile menu is open
+  // Lock body scroll when mobile menu is open + close on Escape or resize to desktop
   useEffect(() => {
-    if (mobileMenuOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
+    if (!mobileMenuOpen) {
       document.body.style.overflow = "";
+      return;
     }
+
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    const mediaQuery = window.matchMedia("(min-width: 768px)");
+    const handleViewportChange = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    mediaQuery.addEventListener("change", handleViewportChange);
+
     return () => {
       document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKeyDown);
+      mediaQuery.removeEventListener("change", handleViewportChange);
     };
   }, [mobileMenuOpen]);
 
@@ -151,7 +171,7 @@ export default function Header() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3, ease: [0.65, 0, 0.35, 1] }}
-            className="fixed inset-0 z-40 flex flex-col justify-between bg-ink px-6 pt-28 pb-10 md:hidden"
+            className="fixed inset-0 z-40 flex flex-col justify-between gap-8 overflow-y-auto overscroll-contain bg-ink px-6 pt-24 pb-8 sm:pt-28 sm:pb-10 md:hidden"
           >
             {/* Top watermark background texture */}
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(214,17,108,0.08),transparent_50%)]" />
@@ -171,7 +191,7 @@ export default function Header() {
                   },
                 },
               }}
-              className="relative z-10 flex flex-col space-y-6 pt-4"
+              className="relative z-10 flex flex-col space-y-4 sm:space-y-6 pt-2 sm:pt-4"
             >
               {/* Brand Cue in Mobile Drawer (Transparent Logo) */}
               <div className="flex items-center pb-3 border-b border-line/30 mb-2">
@@ -206,7 +226,7 @@ export default function Header() {
                     <span className="eyebrow text-accent font-mono">
                       {link.index}
                     </span>
-                    <span className="font-display text-4xl sm:text-5xl font-light tracking-tight text-paper transition-all duration-300 group-hover:italic group-hover:text-accent group-hover:translate-x-2">
+                    <span className="font-display text-3xl sm:text-5xl font-light tracking-tight text-paper transition-all duration-300 group-hover:italic group-hover:text-accent group-hover:translate-x-2">
                       {link.name}
                     </span>
                   </a>
@@ -246,6 +266,7 @@ export default function Header() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={closeMenu}
+                  fullWidth
                   className="w-full inline-flex items-center justify-center gap-2.5 rounded-full border border-emerald-500/50 bg-emerald-500/10 py-3.5 text-center text-xs uppercase tracking-[0.15em] font-medium text-paper transition-colors hover:bg-emerald-500/20"
                 >
                   <FaWhatsapp className="text-base text-emerald-400" />

@@ -52,7 +52,7 @@ export default function Hero() {
   return (
     <section
       id="top"
-      className="relative min-h-screen w-full flex items-center justify-center overflow-hidden bg-ink pt-36 sm:pt-40 md:pt-48 lg:pt-44 pb-20 md:pb-24"
+      className="relative w-full flex items-center justify-center overflow-hidden bg-ink border-b border-line/60 pt-28 sm:pt-32 md:pt-36 lg:pt-36 pb-12 sm:pb-14 md:pb-16"
     >
       {/* Background Video: High Opacity with Subtle Soft Blur (Little bit blur) */}
       <div className="absolute inset-0 h-full w-full overflow-hidden pointer-events-none select-none z-0">
@@ -94,7 +94,7 @@ export default function Hero() {
       </div>
 
       {/* Main Composition: Left Content + Right Phone Reel Showcase */}
-      <div className="portfolio-grid-container relative z-10 w-full pt-6 pb-8 sm:pt-10 sm:pb-12 lg:pt-12 lg:pb-16">
+      <div className="portfolio-grid-container relative z-10 w-full pt-4 pb-4 sm:pt-6 sm:pb-6 lg:pt-8 lg:pb-6">
         <div className="grid grid-cols-12 gap-8 lg:gap-10 xl:gap-14 items-center">
           {/* Left Column: Headline & CTA (spans 7 cols) */}
           <div className="col-span-12 lg:col-span-7 xl:col-span-7 space-y-6 md:space-y-8">
@@ -197,7 +197,7 @@ export default function Hero() {
                     muted={isMuted}
                     loop
                     playsInline
-                    preload="auto"
+                    preload="metadata"
                     onPlay={() => setIsPlaying(true)}
                     onPause={() => setIsPlaying(false)}
                     poster="https://res.cloudinary.com/akjttfwt/video/upload/so_0,w_800,q_auto,f_auto/v1790528679/do_originals_f_1_ujl0ba.jpg"
@@ -256,12 +256,12 @@ export default function Hero() {
           opacity: scrollCueOpacity,
           y: scrollCueY,
         }}
-        className="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2.5 pointer-events-none select-none"
+        className="hidden md:flex absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex-col items-center gap-1.5 pointer-events-none select-none"
       >
         <span className="text-[10px] uppercase font-mono tracking-[0.25em] text-paper-dim/70">
           Scroll
         </span>
-        <div className="relative h-10 w-[1px] bg-line overflow-hidden">
+        <div className="relative h-6 w-[1px] bg-line overflow-hidden">
           <motion.span
             animate={{
               y: ["-100%", "200%"],
