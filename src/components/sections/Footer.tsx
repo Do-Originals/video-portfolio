@@ -6,13 +6,29 @@ import Image from "next/image";
 import RevealWrapper from "@/components/ui/RevealWrapper";
 import MagneticButton from "@/components/ui/MagneticButton";
 import { FaInstagram, FaYoutube } from "react-icons/fa6";
-import { FiMail } from "react-icons/fi";
+import { FiMail, FiMapPin } from "react-icons/fi";
+
+const SOCIAL_LINKS = [
+  {
+    name: "Instagram",
+    href: "https://www.instagram.com/_dooriginalsads_/",
+    ariaLabel: "Follow DO Originals on Instagram",
+    Icon: FaInstagram,
+  },
+  {
+    name: "YouTube",
+    href: "https://www.youtube.com/@DoOriginals-c1u",
+    ariaLabel: "Subscribe to DO Originals on YouTube",
+    Icon: FaYoutube,
+  },
+] as const;
 
 export default function Footer() {
   const [copiedPhone, setCopiedPhone] = useState(false);
   const email = "dooriginals08@gmail.com";
   const whatsappNumber = "+91 98679 04334";
   const whatsappLink = "https://wa.me/919867904334?text=Hi%20DO%20Originals,%20I'm%20interested%20in%20working%20together";
+  const mapsLink = "https://maps.app.goo.gl/MvzDEZ5Nmu9EkLN68";
 
   const handleCopyPhone = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -35,7 +51,7 @@ export default function Footer() {
           {/* Top row: Section Eyebrow + Live Availability Pill */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <span className="eyebrow text-accent">04 / DIRECT CONTACT & BOOKING</span>
+              <span className="eyebrow text-accent">03 / DIRECT CONTACT & BOOKING</span>
               <span className="h-px w-8 bg-accent/40" />
             </div>
 
@@ -115,7 +131,21 @@ export default function Footer() {
             {/* Studio Location */}
             <div className="space-y-3">
               <span className="eyebrow text-paper-dim text-[11px]">Studio Location</span>
-              <p className="font-display text-lg md:text-base xl:text-xl text-paper font-light">Dombivli, Mumbai</p>
+              <div>
+                <a
+                  href={mapsLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Open DO Originals studio location in Google Maps"
+                  className="group inline-flex items-center gap-2 font-display text-lg md:text-base xl:text-xl text-paper font-light transition-colors duration-200 hover:text-accent py-0.5 relative after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-accent after:transition-all after:duration-300 hover:after:w-full"
+                >
+                  <FiMapPin className="text-base text-accent shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                  <span>Kalyan, Mumbai</span>
+                  <span className="text-sm text-accent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                    ↗
+                  </span>
+                </a>
+              </div>
               <p className="text-xs text-paper-dim font-mono uppercase tracking-wider">
                 IST (UTC+5:30) • Operating Worldwide
               </p>
@@ -162,27 +192,19 @@ export default function Footer() {
 
             {/* Right: Instagram + YouTube with react-icons */}
             <div className="flex items-center gap-6 sm:gap-8">
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center gap-2.5 font-body text-xs sm:text-sm uppercase tracking-[0.16em] text-paper-dim transition-colors duration-200 hover:text-paper relative py-2 after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-accent after:transition-all after:duration-300 hover:after:w-full"
-                aria-label="Follow DO Originals on Instagram"
-              >
-                <FaInstagram className="text-base text-paper-dim transition-all duration-300 group-hover:text-accent group-hover:scale-115" />
-                <span>Instagram</span>
-              </a>
-
-              <a
-                href="https://youtube.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center gap-2.5 font-body text-xs sm:text-sm uppercase tracking-[0.16em] text-paper-dim transition-colors duration-200 hover:text-paper relative py-2 after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-accent after:transition-all after:duration-300 hover:after:w-full"
-                aria-label="Subscribe to DO Originals on YouTube"
-              >
-                <FaYoutube className="text-base text-paper-dim transition-all duration-300 group-hover:text-accent group-hover:scale-115" />
-                <span>YouTube</span>
-              </a>
+              {SOCIAL_LINKS.map(({ name, href, ariaLabel, Icon }) => (
+                <a
+                  key={name}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center gap-2.5 font-body text-xs sm:text-sm uppercase tracking-[0.16em] text-paper-dim transition-colors duration-200 hover:text-paper relative py-2 after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-accent after:transition-all after:duration-300 hover:after:w-full"
+                  aria-label={ariaLabel}
+                >
+                  <Icon className="text-base text-paper-dim transition-all duration-300 group-hover:text-accent group-hover:scale-115" />
+                  <span>{name}</span>
+                </a>
+              ))}
             </div>
           </div>
         </div>

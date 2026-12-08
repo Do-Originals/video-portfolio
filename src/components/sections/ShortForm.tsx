@@ -32,20 +32,9 @@ const REELS: ReelItem[] = [
     startOffset: 1,
   },
   {
-    id: "clients-fluencer",
-    category: "Clients",
-    code: "02",
-    title: "Creator Lyric & Mood Showcase",
-    hook: "Intimate warm-toned creator reel with glowing kinetic lyrics and rhythmic beat-synced storytelling.",
-    duration: "0:24",
-    videoSrc: "https://res.cloudinary.com/akjttfwt/video/upload/v1796714089/fluencer_reel_1_tgjtse.mp4",
-    poster: "https://res.cloudinary.com/akjttfwt/video/upload/so_4,w_800,q_auto,f_auto/v1796714089/fluencer_reel_1_tgjtse.jpg",
-    startOffset: 1.5,
-  },
-  {
     id: "clients-lassi",
     category: "Clients",
-    code: "03",
+    code: "02",
     title: "Lassi & Kulfi — Local F&B Promo",
     hook: "High-contrast product cutouts, energetic Marathi hooks, and appetizing food visuals built to drive footfall.",
     duration: "1:14",
@@ -56,7 +45,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-supriya",
     category: "Clients",
-    code: "04",
+    code: "03",
     title: "SB Wealthcare — Financial Advisory Reel",
     hook: "Direct-to-camera authority edit with growth-graph backdrop and punchy regional captions built for lead trust.",
     duration: "0:49",
@@ -67,7 +56,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-kairi-1",
     category: "Clients",
-    code: "05",
+    code: "04",
     title: "Kairi Home Stay — Nature Retreat Reveal",
     hook: "Atmospheric forest walk-up and sunlit laterite cottage framing graded to evoke instant getaway desire.",
     duration: "0:21",
@@ -78,7 +67,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-crust",
     category: "Clients",
-    code: "06",
+    code: "05",
     title: "Crust & Co. — Cafe & Lounge Showcase",
     hook: "Seamless doorway reveal and rhythmic lifestyle pacing crafted to spotlight brand ambiance and hospitality.",
     duration: "0:59",
@@ -89,7 +78,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-bnb",
     category: "Clients",
-    code: "07",
+    code: "06",
     title: "Brick & Beam Realty — Thane Property Reel",
     hook: "Aerial twilight drone opener paired with bold location titles and crisp Marathi-English property hooks.",
     duration: "0:41",
@@ -100,7 +89,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-ginas",
     category: "Clients",
-    code: "08",
+    code: "07",
     title: "Gina's Cakes — Festive Hamper Campaign",
     hook: "Warm founder-led product showcase with crisp bakery color grading and regional captions driving local orders.",
     duration: "0:59",
@@ -111,7 +100,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-kairi-2",
     category: "Clients",
-    code: "09",
+    code: "08",
     title: "Kairi Home Stay — Konkan Therapy Tour",
     hook: "Bespoke bilingual title design and warm interior pacing highlighting authentic Konkan heritage stays.",
     duration: "0:37",
@@ -122,7 +111,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-1",
     category: "Clients",
-    code: "10",
+    code: "09",
     title: "Iman Gadzhi Style Documentary Trailer",
     hook: "Retention-first pacing, bespoke film textures, and cinematic kinetic graphics driving elite conversions.",
     duration: "0:38",
@@ -132,7 +121,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-3",
     category: "Clients",
-    code: "11",
+    code: "10",
     title: "On-Set Production & BTS Reel",
     hook: "Dynamic insider perspective contrasting live production sets with polished commercial post-finishing.",
     duration: "0:42",
@@ -143,7 +132,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-4",
     category: "Clients",
-    code: "12",
+    code: "11",
     title: "Signature Brand Commercial Intro",
     hook: "Impactful identity reveal engineered with punchy glitch sound design and high-contrast typography.",
     duration: "0:20",
@@ -153,7 +142,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-5",
     category: "Clients",
-    code: "13",
+    code: "12",
     title: "Festive Campaign & Cultural Storytelling",
     hook: "Emotion-driven brand film blending cultural nostalgia, warm palette grading, and e-commerce conversion hooks.",
     duration: "0:48",
@@ -163,7 +152,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-6",
     category: "Clients",
-    code: "14",
+    code: "13",
     title: "Sid RW High-Velocity Authority Reel",
     hook: "High-octane jump cuts, speed-ramped transitions, and kinetic sound design engineered for viral reach.",
     duration: "0:34",
@@ -173,7 +162,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-7",
     category: "Clients",
-    code: "15",
+    code: "14",
     title: "Varceli Luxury Fashion & Apparel",
     hook: "Sophisticated editorial grading, seamless product transitions, and modern luxury brand aesthetics.",
     duration: "0:30",
@@ -184,7 +173,7 @@ const REELS: ReelItem[] = [
   {
     id: "clients-8",
     category: "Clients",
-    code: "16",
+    code: "15",
     title: "CMAI National Trade Fair Campaign",
     hook: "Large-scale industry event recap featuring dynamic lower-thirds, broadcast motion graphics, and strong CTAs.",
     duration: "0:35",
@@ -293,8 +282,28 @@ function ReelTile({
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
+  const [shouldPreload, setShouldPreload] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+
+  // Defer video metadata/range fetches until card approaches viewport
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || shouldPreload) return;
+
+    const proximityObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setShouldPreload(true);
+          proximityObserver.disconnect();
+        }
+      },
+      { rootMargin: "200px 320px" }
+    );
+
+    proximityObserver.observe(el);
+    return () => proximityObserver.disconnect();
+  }, [shouldPreload]);
 
   const effectiveDuration =
     duration > 0 && Number.isFinite(duration) ? duration : parseDuration(item.duration);
@@ -451,7 +460,7 @@ function ReelTile({
             loop
             playsInline
             poster={item.poster}
-            preload="metadata"
+            preload={shouldPreload ? "metadata" : "none"}
             onLoadedMetadata={handleLoadedMetadata}
             onDurationChange={handleLoadedMetadata}
             onTimeUpdate={() => {
@@ -487,21 +496,21 @@ function ReelTile({
 
           {/* Top HUD: Index Tag + Duration */}
           <div className="pointer-events-none absolute top-3.5 left-3.5 right-3.5 z-20 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/55 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-paper backdrop-blur-md">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/75 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-paper">
               <span className="text-accent font-semibold">{item.code}</span>
               <span className="text-white/40">•</span>
               <span>{item.category}</span>
             </span>
 
-            <span className="rounded-full border border-white/20 bg-black/55 px-2.5 py-1 font-mono text-[10px] tracking-wider text-paper backdrop-blur-md">
+            <span className="rounded-full border border-white/20 bg-black/75 px-2.5 py-1 font-mono text-[10px] tracking-wider text-paper">
               {item.duration}
             </span>
           </div>
 
           {/* Center Play / Buffering Indicator */}
           {(!isPlaying || isBuffering) && (
-            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/30 backdrop-blur-[1px] transition-all duration-300">
-              <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full border border-white/40 bg-black/65 text-white backdrop-blur-md shadow-2xl transition-all duration-300 group-hover:scale-110 group-hover:border-accent group-hover:bg-black/85 group-hover:text-accent">
+            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/30 transition-all duration-300">
+              <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full border border-white/40 bg-black/75 text-white shadow-2xl transition-all duration-300 group-hover:scale-110 group-hover:border-accent group-hover:bg-black/90 group-hover:text-accent">
                 {isBuffering ? (
                   <span className="h-5 w-5 rounded-full border-2 border-white/30 border-t-accent animate-spin" />
                 ) : (
@@ -533,7 +542,7 @@ function ReelTile({
                     togglePlay();
                   }}
                   aria-label={isPlaying ? "Pause reel" : "Play reel"}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-md transition-all duration-200 hover:scale-105 hover:border-accent hover:bg-accent/80 cursor-pointer"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/75 text-white transition-all duration-200 hover:scale-105 hover:border-accent hover:bg-accent/80 cursor-pointer"
                 >
                   {isPlaying ? (
                     <FaPause className="text-[10px]" />
@@ -551,10 +560,10 @@ function ReelTile({
                 type="button"
                 onClick={handleMuteClick}
                 aria-label={isUnmuted ? "Mute reel" : "Unmute reel"}
-                className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md shadow-lg transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer ${
+                className={`flex h-8 w-8 items-center justify-center rounded-full border shadow-lg transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer ${
                   isUnmuted
                     ? "border-accent bg-accent/25 text-white"
-                    : "border-white/30 bg-black/55 text-white hover:bg-black/75 hover:border-white/60"
+                    : "border-white/30 bg-black/75 text-white hover:bg-black/90 hover:border-white/60"
                 }`}
               >
                 {isUnmuted ? (

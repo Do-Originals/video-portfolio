@@ -3,15 +3,14 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
+import { motion, useScroll, useMotionValueEvent, AnimatePresence } from "framer-motion";
 import MagneticButton from "@/components/ui/MagneticButton";
 import { FaWhatsapp } from "react-icons/fa6";
 
 const NAV_LINKS = [
   { name: "Work", href: "#work", index: "01" },
   { name: "Reels", href: "#reels", index: "02" },
-  { name: "About", href: "#about", index: "03" },
-  { name: "Contact", href: "#contact", index: "04" },
+  { name: "Contact", href: "#contact", index: "03" },
 ];
 
 const WHATSAPP_LINK =
@@ -19,20 +18,14 @@ const WHATSAPP_LINK =
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const { scrollY } = useScroll();
 
-  // Smooth continuous transition from transparent to solid translucent ink with hairline border
-  const backgroundColor = useTransform(
-    scrollY,
-    [0, 80],
-    ["rgba(11, 11, 12, 0)", "rgba(11, 11, 12, 0.85)"]
-  );
-
-  const backdropBlur = useTransform(
-    scrollY,
-    [0, 80],
-    ["blur(0px)", "blur(16px)"]
-  );
+  // Single boolean threshold avoids per-pixel backdrop-blur shader recompilation on scroll
+  useMotionValueEvent(scrollY, "change", (latest) => {
+    const next = latest > 32;
+    setIsScrolled((prev) => (prev === next ? prev : next));
+  });
 
   // Lock body scroll when mobile menu is open + close on Escape or resize to desktop
   useEffect(() => {
@@ -70,13 +63,12 @@ export default function Header() {
 
   return (
     <>
-      <motion.header
-        style={{
-          backgroundColor,
-          backdropFilter: backdropBlur,
-          WebkitBackdropFilter: backdropBlur,
-        }}
-        className="fixed top-0 left-0 right-0 z-50 w-full transition-colors will-change-transform"
+      <header
+        className={`fixed top-0 left-0 right-0 z-50 w-full transition-[background-color,border-color] duration-300 ${
+          isScrolled
+            ? "bg-ink/85 backdrop-blur-md border-b border-line/60"
+            : "bg-transparent border-b border-transparent"
+        }`}
       >
         <div className="portfolio-grid-container flex items-center justify-between py-5 md:py-6">
           {/* Official DO Originals Transparent Logo (No white background, increased height) */}
@@ -91,6 +83,7 @@ export default function Header() {
               alt="DO Originals"
               width={200}
               height={151}
+              sizes="(max-width: 768px) 84px, 112px"
               priority
               className="h-12 sm:h-14 md:h-16 lg:h-18 w-auto object-contain transition-all duration-300 drop-shadow-[0_2px_16px_rgba(214,17,108,0.25)]"
             />
@@ -161,12 +154,13 @@ export default function Header() {
             </button>
           </div>
         </div>
-      </motion.header>
+      </header>
 
       {/* Full-Screen Mobile Menu Overlay */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
+            data-lenis-prevent
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

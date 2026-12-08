@@ -18,7 +18,7 @@ export default function RevealWrapper({
   children,
   className = "",
   delay = 0,
-  duration = 0.9,
+  duration = 0.65,
   threshold,
   once = true,
   as: Component = motion.div,
@@ -36,24 +36,16 @@ export default function RevealWrapper({
   return (
     <Tag
       id={id}
-      initial={
-        shouldReduceMotion
-          ? { opacity: 0 }
-          : { clipPath: "inset(100% 0% 0% 0%)", opacity: 0 }
-      }
-      whileInView={
-        shouldReduceMotion
-          ? { opacity: 1 }
-          : { clipPath: "inset(0% 0% 0% 0%)", opacity: 1 }
-      }
+      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 18 }}
+      whileInView={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
       viewport={{
         once,
         amount: threshold ?? "some",
       }}
       transition={{
-        duration: shouldReduceMotion ? 0.6 : duration,
+        duration: shouldReduceMotion ? 0.35 : duration,
         delay,
-        ease: shouldReduceMotion ? "easeOut" : [0.65, 0, 0.35, 1],
+        ease: shouldReduceMotion ? "easeOut" : [0.22, 1, 0.36, 1],
       }}
       className={className}
     >

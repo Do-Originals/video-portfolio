@@ -14,11 +14,19 @@
   --tracking-eyebrow: 0.15em;
 }
 
-/* Global film-grain overlay & selection */
+/* Smooth scrolling managed by Lenis; native anchor offset preserved */
 html {
-  scroll-behavior: smooth;
   scroll-padding-top: 6rem;
   overflow-x: clip;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
 }
 
 ::selection {
@@ -37,15 +45,16 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Lightweight ambient radial vignette (zero per-frame SVG/blend-mode compositor stall) */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 9999;
-  opacity: 0.035;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  opacity: 0.35;
+  background-image: radial-gradient(circle at 20% 10%, rgba(214, 17, 108, 0.04), transparent 45%),
+    radial-gradient(circle at 80% 85%, rgba(237, 234, 227, 0.02), transparent 50%);
 }
 
 /* Custom typography scale & eyebrow helpers */

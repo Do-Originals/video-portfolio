@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import MagneticButton from "@/components/ui/MagneticButton";
 import { FaWhatsapp, FaVolumeHigh, FaVolumeXmark, FaPlay, FaPause } from "react-icons/fa6";
@@ -19,7 +19,31 @@ export default function Hero() {
   const { scrollY } = useScroll();
   const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
+  const heroRef = useRef<HTMLElement>(null);
+  const bgVideoRef = useRef<HTMLVideoElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+
+  // Pause Hero ambient and showcase videos when scrolled off-screen to free GPU/decoders
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        if (entry.isIntersecting) {
+          bgVideoRef.current?.play().catch(() => {});
+        } else {
+          bgVideoRef.current?.pause();
+          videoRef.current?.pause();
+        }
+      },
+      { threshold: 0.05 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Scroll cue fades out after ~600px of scroll
   const scrollCueOpacity = useTransform(scrollY, [0, 200, 600], [1, 0.7, 0]);
@@ -51,41 +75,27 @@ export default function Hero() {
 
   return (
     <section
+      ref={heroRef}
       id="top"
       className="relative w-full flex items-center justify-center overflow-hidden bg-ink border-b border-line/60 pt-28 sm:pt-32 md:pt-36 lg:pt-36 pb-12 sm:pb-14 md:pb-16"
     >
-      {/* Background Video: High Opacity with Subtle Soft Blur (Little bit blur) */}
+      {/* Background Video: High Opacity with Subtle Soft Blur (Static GPU layer, paused off-screen) */}
       <div className="absolute inset-0 h-full w-full overflow-hidden pointer-events-none select-none z-0">
-        <motion.div
-          animate={
-            shouldReduceMotion
-              ? {}
-              : {
-                  scale: [1.05, 1.0, 1.05],
-                }
-          }
-          transition={{
-            duration: 24,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-          className="relative h-full w-full will-change-transform"
+        <video
+          ref={bgVideoRef}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          poster="https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=1920&q=80"
+          className="h-full w-full object-cover filter blur-[2px] scale-105 opacity-70 md:opacity-80"
         >
-          <video
-            autoPlay
-            muted
-            loop
-            playsInline
-            poster="https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=1920&q=80"
-            className="h-full w-full object-cover filter blur-[3px] scale-105 opacity-70 md:opacity-80"
-          >
-            <source src="/reel.mp4" type="video/mp4" />
-            <source
-              src="https://assets.mixkit.co/videos/preview/mixkit-cinematographer-operating-a-camera-with-a-monitor-40098-large.mp4"
-              type="video/mp4"
-            />
-          </video>
-        </motion.div>
+          <source
+            src="https://assets.mixkit.co/videos/preview/mixkit-cinematographer-operating-a-camera-with-a-monitor-40098-large.mp4"
+            type="video/mp4"
+          />
+        </video>
 
         {/* Ambient Dark Gradient Overlays - Balanced for punchy visibility & text legibility */}
         <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/75 to-ink/40" />
@@ -182,7 +192,7 @@ export default function Hero() {
               className="relative w-full max-w-[240px] sm:max-w-[260px] md:max-w-[275px] lg:max-w-[285px]"
             >
               {/* Subtle ambient backlight glow matching video tones */}
-              <div className="pointer-events-none absolute -inset-4 rounded-[2.5rem] bg-accent/20 blur-2xl opacity-40 -z-10 animate-pulse duration-[4000ms]" />
+              <div className="pointer-events-none absolute -inset-4 rounded-[2.5rem] bg-accent/20 blur-2xl opacity-35 -z-10" />
 
               {/* White Framed Vertical Video Container (matching reference) */}
               <div

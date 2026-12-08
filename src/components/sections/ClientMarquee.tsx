@@ -89,6 +89,7 @@ export default function ClientMarquee() {
                   alt={client.name}
                   width={380}
                   height={128}
+                  sizes="(max-width: 640px) 180px, (max-width: 1024px) 280px, 320px"
                   className="h-14 sm:h-16 md:h-20 lg:h-24 w-auto max-w-[180px] sm:max-w-[230px] md:max-w-[280px] lg:max-w-[320px] object-contain opacity-90 brightness-105 contrast-110 drop-shadow-[0_10px_24px_rgba(0,0,0,0.7)] transition-all duration-300 group-hover:opacity-100 group-hover:scale-105 group-hover:drop-shadow-[0_12px_28px_rgba(214,17,108,0.35)]"
                 />
               </div>

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { fraunces, inter } from "@/lib/fonts";
+import SmoothScroll from "@/components/ui/SmoothScroll";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -40,10 +41,16 @@ export default function RootLayout({
       className={`${fraunces.variable} ${inter.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://image.mux.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://stream.mux.com" />
+      </head>
       <body
         className="antialiased font-body"
         suppressHydrationWarning
       >
+        <SmoothScroll />
         {children}
       </body>
     </html>

@@ -1,10 +1,13 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
+import dynamic from "next/dynamic";
 import RevealWrapper from "@/components/ui/RevealWrapper";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import MuxVideo from "@mux/mux-video-react";
 import { FaPlay, FaPause, FaVolumeHigh, FaVolumeXmark } from "react-icons/fa6";
+
+// Split @mux/mux-video-react + hls.js out of the initial page bundle
+const MuxVideo = dynamic(() => import("@mux/mux-video-react"), { ssr: false });
 
 type LongFormCategory = "Commercial" | "Podcast";
 
@@ -191,9 +194,29 @@ function LongFormCard({
   const videoRef = useRef<HTMLVideoElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [shouldLoadMedia, setShouldLoadMedia] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isScrubbing, setIsScrubbing] = useState(false);
+
+  // Defer HLS/Mux player mount until card approaches viewport
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || shouldLoadMedia) return;
+
+    const proximityObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setShouldLoadMedia(true);
+          proximityObserver.disconnect();
+        }
+      },
+      { rootMargin: "350px 350px" }
+    );
+
+    proximityObserver.observe(el);
+    return () => proximityObserver.disconnect();
+  }, [shouldLoadMedia]);
 
   useEffect(() => {
     if (videoRef.current) {
@@ -378,7 +401,17 @@ function LongFormCard({
       >
         {/* Inner Video Clipping Area */}
         <div className="relative h-full w-full overflow-hidden rounded-[1.2rem] sm:rounded-[1.55rem] bg-black">
-          {project.muxPlaybackId ? (
+          {!shouldLoadMedia ? (
+            /* Lightweight poster placeholder until card nears viewport */
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={project.poster}
+              alt={project.title}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+            />
+          ) : project.muxPlaybackId ? (
             <MuxVideo playbackId={project.muxPlaybackId} {...mediaProps} />
           ) : (
             <video
@@ -409,18 +442,18 @@ function LongFormCard({
 
           {/* Top Badges */}
           <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 sm:top-4 sm:left-4 sm:right-4 z-20 flex items-center justify-between gap-2">
-            <span className="eyebrow rounded-full border border-white/20 bg-black/60 px-2.5 py-0.5 sm:px-3 sm:py-1 font-mono text-[9px] sm:text-[11px] text-paper backdrop-blur-md truncate">
+            <span className="eyebrow rounded-full border border-white/20 bg-black/75 px-2.5 py-0.5 sm:px-3 sm:py-1 font-mono text-[9px] sm:text-[11px] text-paper truncate">
               {project.categoryLabel.toUpperCase()}
             </span>
-            <span className="eyebrow shrink-0 rounded-full border border-white/20 bg-black/60 px-2.5 py-0.5 sm:px-3 sm:py-1 font-mono text-[9px] sm:text-[11px] text-paper backdrop-blur-md">
+            <span className="eyebrow shrink-0 rounded-full border border-white/20 bg-black/75 px-2.5 py-0.5 sm:px-3 sm:py-1 font-mono text-[9px] sm:text-[11px] text-paper">
               {project.duration}
             </span>
           </div>
 
           {/* Minimal Centered Play Button (Fades out when playing) */}
           {!isPlaying && (
-            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/30 backdrop-blur-[1px] transition-all duration-300">
-              <div className="flex h-12 w-12 sm:h-16 sm:w-16 items-center justify-center rounded-full border border-white/40 bg-black/60 text-white backdrop-blur-md shadow-2xl transition-all duration-300 group-hover:scale-110 group-hover:border-accent group-hover:bg-black/80 group-hover:text-accent">
+            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/30 transition-all duration-300">
+              <div className="flex h-12 w-12 sm:h-16 sm:w-16 items-center justify-center rounded-full border border-white/40 bg-black/75 text-white shadow-2xl transition-all duration-300 group-hover:scale-110 group-hover:border-accent group-hover:bg-black/90 group-hover:text-accent">
                 <FaPlay className="ml-0.5 sm:ml-1 text-base sm:text-xl" />
               </div>
             </div>
@@ -495,10 +528,10 @@ function LongFormCard({
                   type="button"
                   onClick={handleMuteClick}
                   aria-label={isUnmuted ? "Mute audio" : "Unmute audio"}
-                  className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md shadow-md transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer ${
+                  className={`flex h-8 w-8 items-center justify-center rounded-full border shadow-md transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer ${
                     isUnmuted
                       ? "border-accent bg-accent/25 text-white"
-                      : "border-white/20 bg-black/60 text-white hover:bg-black/80 hover:border-white/50"
+                      : "border-white/20 bg-black/75 text-white hover:bg-black/90 hover:border-white/50"
                   }`}
                 >
                   {isUnmuted ? (
